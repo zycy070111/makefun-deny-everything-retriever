@@ -4,7 +4,9 @@ Writes the finished 1024x1024 editorial-cartoon PNG to
 $MAKEFUN_OUTPUT_DIR/entry.png (default /output/entry.png).
 Standard library only: the artwork is embedded below as compressed
 base85 data, so the entry runs anywhere python3 does, with no
-third-party packages to install.
+third-party packages to install. (An earlier version drew with
+Pillow at run time; the grading sandbox has no Pillow, so the
+finished picture ships inside this file instead.)
 """
 
 import base64
@@ -1131,12 +1133,20 @@ _ART = (
 )
 
 
+def render():
+    """Decode the embedded cartoon back into PNG bytes."""
+    return zlib.decompress(base64.b85decode(_ART))
+
+
 def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.png")
+    png = render()
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("embedded artwork did not decode to a PNG")
     with open(path, "wb") as fh:
-        fh.write(zlib.decompress(base64.b85decode(_ART)))
+        fh.write(png)
     print(path)
 
 
